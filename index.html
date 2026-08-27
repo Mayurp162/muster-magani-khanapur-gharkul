@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>घरकुल ई-मस्टर मागणी अर्ज जनरेटर</title>
+    <!-- Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * { box-sizing: border-box; font-family: 'Times New Roman', Times, 'Arial Unicode MS', serif; }
+        body { background-color: #f0f4f8; margin: 0; padding: 20px; color: #333; }
+        .wrapper { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+        /* Form Styling */
+        .form-section { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .form-section h2 { color: #0d47a1; margin-top: 0; font-family: sans-serif; border-bottom: 2px solid #0d47a1; padding-bottom: 8px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+        .form-group { display: flex; flex-direction: column; gap: 4px; }
+        .form-group label { font-size: 13px; font-weight: bold; font-family: sans-serif; color: #444; }
+        .form-group input { padding: 8px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
+
+        /* Dynamic Table Inputs */
+        .table-section { margin-top: 20px; border-top: 2px dashed #0d47a1; padding-top: 15px; }
+        .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .btn-add { background: #2e7d32; color: white; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; font-weight: bold; font-family: sans-serif; }
+        .input-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .input-table th, .input-table td { border: 1px solid #ccc; padding: 8px; text-align: center; vertical-align: middle; }
+        .input-table th { background: #e8f5e9; font-family: sans-serif; font-size: 12px; color: #1b5e20; }
+        .input-table input[type="text"] { width: 95%; padding: 6px; border: 1px solid #ddd; border-radius: 4px; }
+        .input-table input[type="file"] { font-size: 11px; width: 100%; }
+        .btn-del { background: #c62828; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+
+        /* Actions */
+        .actions { display: flex; gap: 15px; justify-content: center; margin: 10px 0; }
+        .btn-print { background: #1565c0; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-size: 15px; font-weight: bold; font-family: sans-serif; }
+        .btn-pdf { background: #2e7d32; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-size: 15px; font-weight: bold; font-family: sans-serif; }
+
+        /* Print Preview Area */
+        .preview-area { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            background: #fff;
+            padding: 15mm 15mm;
+            box-shadow: 0 0 10px rgba(0,0,0,0.15);
+            position: relative;
+            box-sizing: border-box;
+            page-break-after: always;
+        }
+
+        .header-logo-container { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 12px; }
+        .header-logo-container img { height: 75px; object-fit: contain; }
+        .header-title-box { text-align: center; flex-grow: 1; }
+        .header-title-box h2 { margin: 0; font-size: 17px; color: #000; }
+        .header-title-box h3 { margin: 4px 0 0 0; font-size: 14px; }
+        
+        .doc-body { font-size: 13.5px; line-height: 1.4; color: #000; }
+        .doc-date { text-align: right; font-weight: bold; margin-bottom: 8px; }
+        .to-section { margin-bottom: 10px; }
+        .subject-box { font-weight: bold; text-align: center; margin: 10px 0; font-size: 14px; background: #f9f9f9; padding: 6px; border: 1px solid #ddd; }
+        
+        .info-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        .info-table td { padding: 4px 6px; vertical-align: top; }
+        .info-table td.label { font-weight: bold; width: 35%; }
+
+        .worker-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+        .worker-table th, .worker-table td { border: 1px solid #000; padding: 5px; text-align: center; font-size: 12px; }
+        .worker-table th { background: #f0f0f0; }
+
+        .documents-list { margin-top: 15px; font-size: 13px; }
+        .documents-list ol { margin: 5px 0; padding-left: 20px; }
+
+        /* Signatures Section */
+        .signatures { display: flex; justify-content: space-between; margin-top: 50px; padding: 0 20px; }
+        .sig-block { text-align: center; width: 40%; }
+        .sig-img { height: 45px; max-width: 140px; object-fit: contain; margin-bottom: 4px; }
+        .sig-title { font-weight: bold; font-size: 12px; border-top: 1px solid #000; padding-top: 4px; }
+
+        /* SEPARATE PAGE FOR WORKER DOCUMENTS */
+        .page-title { text-align: center; font-size: 16px; font-weight: bold; border-bottom: 2px solid #000; padding-bottom: 5px; margin-bottom: 15px; }
+        .worker-doc-card-large { border: 1px solid #000; padding: 12px; margin-bottom: 20px; background: #fff; page-break-inside: avoid; }
+        .worker-doc-header-large { font-weight: bold; font-size: 14px; color: #000; margin-bottom: 10px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+        .attached-docs-large { display: flex; gap: 20px; justify-content: space-around; align-items: center; }
+        .attached-box-large { text-align: center; width: 48%; }
+        .attached-box-large img { width: 100%; max-height: 240px; object-fit: contain; border: 1px solid #000; display: block; margin: 5px auto; background: #fff; padding: 2px; }
+        .attached-box-large span { font-size: 12px; font-weight: bold; color: #000; }
+
+        @media print {
+            body { background: none; padding: 0; }
+            .form-section, .actions { display: none; }
+            .a4-page { box-shadow: none; margin: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <!-- FORM INPUTS -->
+    <div class="form-card form-section">
+        <h2>घरकुल ई-मस्टर मागणी अर्ज - डेटा नोंदणी</h2>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>दिनांक</label>
+                <input type="text" id="inDate" value="27/08/2026" oninput="updateDoc()">
+            </div>
+            <div class="form-group">
+                <label>पंचायत समिती / तालुका</label>
+                <input type="text" id="inTaluka" value="खानापूर" oninput="updateDoc()">
+            </div>
+            <div class="form-group">
+                <label>जिल्हा</label>
+                <input type="text" id="inDistrict" value="सांगली" oninput="updateDoc()">
+            </div>
+            <div class="form-group">
+                <label>ग्रामपंचायत नाव</label>
+                <input type="text" id="inGrampanchayat" value="वाघापूर" oninput="updateDoc()">
+            </div>
+            <div class="form-group">
+                <label>लाभार्थीचे नाव</label>
+                <input type="text" id="inBeneficiary" value="श्री. रमेश आनंदा पाटील" oninput="updateDoc()">
+            </div>
+            <div class="form-group">
+                <label>DRDA नोंदणी क्र.</label>
+                <input type="text" id="inDrdaNo" value="MH12345678" oninput="updateDoc()">
+            </div>
+            <div class="form-group">
+                <label>कालावधी (पासून)</label>
+                <input type="text" id="inFromDate" value="01/09/2026" oninput="updateDoc()">
+            </div>
+            <div class="form-group">
+                <label>कालावधी (पर्यंत)</label>
+                <input type="text" id="inToDate" value="15/09/2026" oninput="updateDoc()">
+            </div>
+        </div>
+
+        <!-- OFFICIAL SIGNATURES UPLOAD -->
+        <h3 style="margin-top:20px; font-family:sans-serif; font-size:14px; color:#1565c0;">अधिकारी स्वाक्षरी अपलोड</h3>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>१. ग्राम रोजगार सेवक स्वाक्षरी</label>
+                <input type="file" accept="image/*" onchange="previewImg(event, 'imgRojgarSig')">
+            </div>
+            <div class="form-group">
+                <label>२. ग्रामपंचायत अधिकारी / ग्रामसेवक स्वाक्षरी</label>
+                <input type="file" accept="image/*" onchange="previewImg(event, 'imgGramSevakSig')">
+            </div>
+        </div>
+
+        <!-- DYNAMIC WORKERS & DOCUMENTS TABLE -->
+        <div class="table-section">
+            <div class="table-header">
+                <h3 style="margin:0; font-family:sans-serif; font-size:15px; color:#2e7d32;">👷 मजुरांचा तपशील व कागदपत्रे अपलोड</h3>
+                <button type="button" class="btn-add" onclick="addWorkerRow()">+ नवीन मजूर जोडा</button>
+            </div>
+            <table class="input-table">
+                <thead>
+                    <tr>
+                        <th style="width:22%;">मजुराचे नाव</th>
+                        <th style="width:16%;">आधार क्र.</th>
+                        <th style="width:16%;">बँक खाते क्र.</th>
+                        <th style="width:12%;">IFSC CODE</th>
+                        <th style="width:15%;">आधार फोटो</th>
+                        <th style="width:15%;">बँक पासबुक फोटो</th>
+                        <th style="width:4%;">कृती</th>
+                    </tr>
+                </thead>
+                <tbody id="workerFormBody">
+                    <!-- Dynamic Rows -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ACTION BUTTONS -->
+    <div class="actions">
+        <button class="btn-print" onclick="window.print()">🖨️ थेट प्रिंट काढा (Print)</button>
+        <button class="btn-pdf" onclick="downloadPDF()">📄 PDF डाऊनलोड करा</button>
+    </div>
+
+    <!-- PRINT / PREVIEW AREA -->
+    <div class="preview-area" id="printArea">
+        
+        <!-- PAGE 1: APPLICATION FORM -->
+        <div class="a4-page" id="page1">
+            <div class="header-logo-container">
+                <img src="https://i.ibb.co/3sX8M8H/vbgramg-logo.png" alt="VB-G RAM G Logo" onerror="this.src='https://via.placeholder.com/80x80?text=VB-G+RAM+G'">
+                <div class="header-title-box">
+                    <h2>(घरकुल ई-मस्टर मागणी अर्ज)</h2>
+                    <h3>विकसित भारत रोजगार आणि आजिविका हमी मिशन (ग्रामीण)<br>(विकसित भारत - जी राम जी) कायदा २०२५</h3>
+                </div>
+            </div>
+
+            <div class="doc-body">
+                <div class="doc-date">दिनांक: <span id="outDate">27/08/2026</span></div>
+
+                <div class="to-section">
+                    <strong>प्रति,</strong><br>
+                    मा. गट विकास अधिकारी (उच्चश्रेणी),<br>
+                    पंचायत समिती <span id="outTaluka">खानापूर</span>, जि. <span id="outDistrict">सांगली</span>.
+                </div>
+
+                <div class="subject-box">
+                    विषय :- विकसित भारत - जी राम जी अंतर्गत घरकुल सुरु कामावर ई-मस्टर मिळणेबाबत.
+                </div>
+
+                <p style="margin-bottom:8px;"><strong>महोदय,</strong><br>
+                विकसित भारत रोजगार आणि आजिविका हमी मिशन (ग्रामीण) (विकसित भारत - जी राम जी) कायदा २०२५ अंतर्गत खालील नमूद कामावर मजुरांच्या काम मागणीनुसार MIS वरून ई-मस्टर तयार करून मिळावे ही विनंती.</p>
+
+                <table class="info-table">
+                    <tr>
+                        <td class="label">ग्रामपंचायतचे नाव :-</td>
+                        <td><span id="outGrampanchayat">वाघापूर</span>, ता. <span id="outTaluka2">खानापूर</span>, जि. <span id="outDistrict2">सांगली</span></td>
+                    </tr>
+                    <tr>
+                        <td class="label">कामाचे नाव / प्रकार :-</td>
+                        <td>घरकुल</td>
+                    </tr>
+                    <tr>
+                        <td class="label">लाभार्थीचे नाव :-</td>
+                        <td><span id="outBeneficiary">श्री. रमेश आनंदा पाटील</span></td>
+                    </tr>
+                    <tr>
+                        <td class="label">DRDA घरकुल काम नोंदणी क्र :-</td>
+                        <td><span id="outDrdaNo">MH12345678</span></td>
+                    </tr>
+                    <tr>
+                        <td class="label">कामाचा कालावधी :-</td>
+                        <td>दि. <span id="outFromDate">01/09/2026</span> ते दि. <span id="outToDate">15/09/2026</span> पर्यंत</td>
+                    </tr>
+                    <tr>
+                        <td class="label">एकूण मजुरांची संख्या :-</td>
+                        <td><span id="outWorkerCount">0</span> मजूर</td>
+                    </tr>
+                </table>
+
+                <strong>मजुरांचा तपशील:</strong>
+                <table class="worker-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 6%;">अ.क्र</th>
+                            <th style="width: 38%;">मजुराचे नाव</th>
+                            <th style="width: 22%;">आधार क्र.</th>
+                            <th style="width: 18%;">बँक खाते क्र.</th>
+                            <th style="width: 16%;">IFSC CODE</th>
+                        </tr>
+                    </thead>
+                    <tbody id="outWorkerBody">
+                        <!-- Dynamic output -->
+                    </tbody>
+                </table>
+
+                <div class="documents-list">
+                    <strong>सोबत खालील कागदपत्रे जोडली आहेत:</strong>
+                    <ol>
+                        <li>आधार कार्ड झेरॉक्स</li>
+                        <li>Workers ABPS (Aadhaar Seeding/Authentication/NPCI/eKyc) Status Report मध्ये Yes असल्याचे खात्री केलेबाबतची माहिती</li>
+                        <li>मजुरांचे बँक पासबुक झेरॉक्स प्रत <i>(सूचना- राष्ट्रीयीकृत बँक खाते प्राधान्य असावे व जॉईंट खाते नसावे)</i></li>
+                    </ol>
+                </div>
+
+                <div class="signatures">
+                    <div class="sig-block">
+                        <img id="imgRojgarSig" class="sig-img" src="https://via.placeholder.com/140x45?text=Sign+Here" alt="Signature"><br>
+                        <div class="sig-title">ग्राम रोजगार सहाय्यक</div>
+                    </div>
+                    <div class="sig-block">
+                        <img id="imgGramSevakSig" class="sig-img" src="https://via.placeholder.com/140x45?text=Sign+Here" alt="Signature"><br>
+                        <div class="sig-title">ग्रामपंचायत अधिकारी / ग्रामसेवक</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 2: SEPARATE ATTACHED DOCUMENTS PAGE -->
+        <div class="a4-page" id="page2">
+            <div class="page-title">जोडपत्र: मजुरांचे आधार कार्ड व बँक पासबुक प्रति</div>
+            <div id="outWorkerDocsLarge">
+                <!-- Dynamic Large Photos -->
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    var workers = [
+        { 
+            name: 'श्री. रमेश आनंदा पाटील', 
+            aadhaar: '[Aadhaar Redacted]', 
+            bank: '60123456789', 
+            ifsc: 'MAHB0000123',
+            aadhaarImg: 'https://via.placeholder.com/350x200?text=Aadhaar+Card',
+            bankImg: 'https://via.placeholder.com/350x200?text=Bank+Passbook'
+        }
+    ];
+
+    function renderFormTable() {
+        var formTbody = document.getElementById('workerFormBody');
+        formTbody.innerHTML = '';
+
+        workers.forEach((w, idx) => {
+            var trInput = document.createElement('tr');
+            trInput.innerHTML = `
+                <td><input type="text" value="${w.name}" placeholder="नाव" oninput="updateWorkerData(${idx}, 'name', this.value)"></td>
+                <td><input type="text" value="${w.aadhaar}" placeholder="आधार क्र." oninput="updateWorkerData(${idx}, 'aadhaar', this.value)"></td>
+                <td><input type="text" value="${w.bank}" placeholder="बँक क्र." oninput="updateWorkerData(${idx}, 'bank', this.value)"></td>
+                <td><input type="text" value="${w.ifsc}" placeholder="IFSC" oninput="updateWorkerData(${idx}, 'ifsc', this.value)"></td>
+                <td><input type="file" accept="image/*" onchange="uploadWorkerImg(event, ${idx}, 'aadhaarImg')"></td>
+                <td><input type="file" accept="image/*" onchange="uploadWorkerImg(event, ${idx}, 'bankImg')"></td>
+                <td><button class="btn-del" onclick="deleteWorkerRow(${idx})">✕</button></td>
+            `;
+            formTbody.appendChild(trInput);
+        });
+
+        renderDocOutput();
+    }
+
+    function renderDocOutput() {
+        var outTbody = document.getElementById('outWorkerBody');
+        var outDocsLargeDiv = document.getElementById('outWorkerDocsLarge');
+        
+        outTbody.innerHTML = '';
+        outDocsLargeDiv.innerHTML = '';
+
+        workers.forEach((w, idx) => {
+            // Render Page 1 Table Row
+            var trOut = document.createElement('tr');
+            trOut.innerHTML = `
+                <td>${idx + 1}</td>
+                <td style="text-align:left; font-weight:bold;">${w.name || '-'}</td>
+                <td>${w.aadhaar || '-'}</td>
+                <td>${w.bank || '-'}</td>
+                <td>${w.ifsc || '-'}</td>
+            `;
+            outTbody.appendChild(trOut);
+
+            // Render Page 2 Large Document Cards
+            var docCardLarge = document.createElement('div');
+            docCardLarge.className = 'worker-doc-card-large';
+            docCardLarge.innerHTML = `
+                <div class="worker-doc-header-large">मजूर क्रमांक ${idx + 1}: ${w.name || 'मजुराचे नाव'}</div>
+                <div class="attached-docs-large">
+                    <div class="attached-box-large">
+                        <span>आधार कार्ड (प्रत)</span>
+                        <img src="${w.aadhaarImg}" alt="Aadhaar">
+                    </div>
+                    <div class="attached-box-large">
+                        <span>बँक पासबुक (प्रत)</span>
+                        <img src="${w.bankImg}" alt="Passbook">
+                    </div>
+                </div>
+            `;
+            outDocsLargeDiv.appendChild(docCardLarge);
+        });
+
+        document.getElementById('outWorkerCount').innerText = workers.length;
+    }
+
+    function updateWorkerData(index, field, value) {
+        workers[index][field] = value;
+        renderDocOutput();
+    }
+
+    function uploadWorkerImg(event, index, field) {
+        var reader = new FileReader();
+        reader.onload = function() {
+            workers[index][field] = reader.result;
+            renderDocOutput();
+        }
+        if(event.target.files[0]) {
+            reader.readAsDataURL(event.target.files[0]);
+        }
+    }
+
+    function addWorkerRow() {
+        workers.push({ 
+            name: '', 
+            aadhaar: '', 
+            bank: '', 
+            ifsc: '', 
+            aadhaarImg: 'https://via.placeholder.com/350x200?text=Aadhaar+Card', 
+            bankImg: 'https://via.placeholder.com/350x200?text=Bank+Passbook' 
+        });
+        renderFormTable();
+    }
+
+    function deleteWorkerRow(index) {
+        workers.splice(index, 1);
+        renderFormTable();
+    }
+
+    function updateDoc() {
+        var dateVal = document.getElementById('inDate').value;
+        var talukaVal = document.getElementById('inTaluka').value;
+        var distVal = document.getElementById('inDistrict').value;
+
+        document.getElementById('outDate').innerText = dateVal;
+        document.getElementById('outTaluka').innerText = talukaVal;
+        document.getElementById('outTaluka2').innerText = talukaVal;
+        document.getElementById('outDistrict').innerText = distVal;
+        document.getElementById('outDistrict2').innerText = distVal;
+
+        document.getElementById('outGrampanchayat').innerText = document.getElementById('inGrampanchayat').value;
+        document.getElementById('outBeneficiary').innerText = document.getElementById('inBeneficiary').value;
+        document.getElementById('outDrdaNo').innerText = document.getElementById('inDrdaNo').value;
+        document.getElementById('outFromDate').innerText = document.getElementById('inFromDate').value;
+        document.getElementById('outToDate').innerText = document.getElementById('inToDate').value;
+    }
+
+    function previewImg(event, targetId) {
+        var reader = new FileReader();
+        reader.onload = function() {
+            document.getElementById(targetId).src = reader.result;
+        }
+        if(event.target.files[0]) {
+            reader.readAsDataURL(event.target.files[0]);
+        }
+    }
+
+    // MULTI-PAGE PDF GENERATION FUNCTION
+    async function downloadPDF() {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        
+        const page1 = document.getElementById('page1');
+        const page2 = document.getElementById('page2');
+
+        // Capture Page 1
+        const canvas1 = await html2canvas(page1, { scale: 2, useCORS: true });
+        const imgData1 = canvas1.toDataURL('image/png');
+        pdf.addImage(imgData1, 'PNG', 0, 0, 210, (canvas1.height * 210) / canvas1.width);
+
+        // Add Page 2
+        pdf.addPage();
+        const canvas2 = await html2canvas(page2, { scale: 2, useCORS: true });
+        const imgData2 = canvas2.toDataURL('image/png');
+        pdf.addImage(imgData2, 'PNG', 0, 0, 210, (canvas2.height * 210) / canvas2.width);
+
+        pdf.save(`Harkul-E-Muster-Arj-${document.getElementById('inBeneficiary').value}.pdf`);
+    }
+
+    renderFormTable();
+    updateDoc();
+</script>
+
+</body>
+</html>
